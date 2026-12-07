@@ -1,0 +1,64 @@
+name: Index S3 bucket
+
+on:
+  workflow_dispatch:
+    inputs:
+      bucket:
+        description: Existing S3 bucket name
+        required: true
+        default: bitsrep
+        type: string
+      prefix:
+        description: Optional path within the bucket (no leading slash)
+        required: false
+        type: string
+      region:
+        description: AWS region of the bucket
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build web-indexer
+        run: go build -o web-indexer .
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ inputs.region }}
+
+      - name: Generate S3 indexes
+        env:
+          BUCKET: ${{ inputs.bucket }}
+          PREFIX: ${{ inputs.prefix }}
+        run: |
+          if [[ ! "$BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]; then
+            echo "Invalid S3 bucket name" >&2
+            exit 1
+          fi
+          PREFIX="${PREFIX#/}"
+          PREFIX="${PREFIX%/}"
+          if [[ "$PREFIX" == *".."* || "$PREFIX" == *"//"* ]]; then
+            echo "Invalid S3 prefix" >&2
+            exit 1
+          fi
+          URI="s3://$BUCKET"
+          if [[ -n "$PREFIX" ]]; then
+            URI="$URI/$PREFIX"
+          fi
+          ./web-indexer --source "$URI" --target "$URI" --recursive

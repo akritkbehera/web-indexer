@@ -190,6 +190,14 @@ web-indexer --source /path/to/directory --target /path/to/directory \
 
 web-indexer is also available as a GitHub action.
 
+To index an existing S3 bucket from this repository, add the repository secrets
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The AWS identity needs
+`s3:ListBucket` on the bucket and `s3:GetObject` and `s3:PutObject` on its
+objects. Then open **Actions → Index S3 bucket → Run workflow** and enter the
+bucket name (defaults to `bitsrep`), its AWS region, and an optional prefix. The workflow writes
+`index.html` files into that location and its subdirectories. Run it again
+after changing the bucket contents.
+
 For example:
 
 ```yaml
