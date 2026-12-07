@@ -196,7 +196,8 @@ To index an existing S3 bucket from this repository, add the repository secrets
 objects. Then open **Actions → Index S3 bucket → Run workflow** and enter the
 bucket name (defaults to `bitsrep`) and an optional prefix. The workflow uses
 `https://s3.cern.ch` and defaults to `us-east-1` for request signing. It writes
-`index.html` files into that location and its subdirectories. Run it again
+`index.html` files into that location and its subdirectories, with folder links
+pointing to each index file. Run it again
 after changing the bucket contents.
 
 For example:
