@@ -21,6 +21,7 @@ type Config struct {
 	Order          string   `mapstructure:"order"`
 	Quiet          bool     `mapstructure:"quiet"`
 	Recursive      bool     `mapstructure:"recursive"`
+	Workers        int      `mapstructure:"workers"`
 	Skips          []string `mapstructure:"skips"`
 	SortBy         string   `mapstructure:"sort_by"`
 	Source         string   `mapstructure:"source"`

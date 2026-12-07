@@ -57,6 +57,7 @@ Flags:
       --order string            The order for the items. One of: asc, desc (default "asc")
   -q, --quiet                   Suppress log output
   -r, --recursive               List files recursively
+      --workers int             Number of top-level directories to index concurrently (default 1)
   -S, --skip strings            A list of files or directories to skip. Comma separated or specified multiple times
       --skipindex-files strings A list of files that indicate a directory should be skipped for indexing but still included in the parent directory listing. Comma separated or specified multiple times (default [.skipindex])
       --sort-by string          The order for the index page. One of: last_modified, name, natural_name (default "natural_name")
@@ -197,7 +198,8 @@ objects. Then open **Actions → Index S3 bucket → Run workflow** and enter th
 bucket name (defaults to `bitsrep`) and an optional prefix. The workflow uses
 `https://s3.cern.ch` and defaults to `us-east-1` for request signing. It writes
 `index.html` files into that location and its subdirectories, with folder links
-pointing to each index file. Run it again
+pointing to each index file. It indexes up to eight top-level branches at once.
+Run it again
 after changing the bucket contents.
 
 For example:
@@ -267,6 +269,9 @@ index_file: "index.html"
 # link_to_index toggles linking to the index_file for sub-paths or just the
 # root of the subpath (foo/ vs foo/index.html).
 link_to_index: false
+
+# workers controls how many top-level branches are processed concurrently.
+workers: 1
 
 # link_up_from_root enables showing a parent/up link even when at the root
 # of the indexed path.

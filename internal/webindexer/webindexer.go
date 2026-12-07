@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"charm.land/log/v2"
@@ -285,17 +286,22 @@ func (i Indexer) Generate(parent *Item, path string) error {
 		return fmt.Errorf("failed to ensure target directory exists for %s: %w", relativePath, err)
 	}
 
-	// Process items to handle recursion.
-	// This loop won't execute if items is empty.
-	for _, item := range items { // Iterate over original items
-		err := i.parseItem(path, item) // Pass item by value, check error
-		if err != nil {
-			// Stop processing if any subdirectory fails? Or just log?
-			// Return the error to propagate it up.
-			log.Errorf("Error generating index for %s: %v", item.Name, err)
+	// Independent root branches can be processed concurrently. Each branch
+	// retains the serial walk, so no worker waits for another worker's children.
+	if parent == nil && i.Cfg.Recursive && i.Cfg.Workers > 1 {
+		if err := i.processRootBranches(path, items); err != nil {
 			return err
 		}
+	} else {
+		for _, item := range items {
+			if err := i.parseItem(path, item); err != nil {
+				log.Errorf("Error generating index for %s: %v", item.Name, err)
+				return err
+			}
+		}
+	}
 
+	for _, item := range items {
 		if parent != nil {
 			parent.Size += item.Size
 
@@ -353,6 +359,41 @@ func (i Indexer) Generate(parent *Item, path string) error {
 		log.Debugf("Skipping index file generation for %s (no items or skipindex found)", path)
 	}
 
+	return nil
+}
+
+func (i Indexer) processRootBranches(path string, items []*Item) error {
+	workers := min(i.Cfg.Workers, len(items))
+	if workers == 0 {
+		return nil
+	}
+
+	jobs := make(chan int)
+	errs := make([]error, len(items))
+	var group sync.WaitGroup
+	for range workers {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			for index := range jobs {
+				item := items[index]
+				errs[index] = i.parseItem(path, item)
+				if item.IsDir && errs[index] == nil {
+					log.Infof("Finished indexing branch %s", item.Name)
+				}
+			}
+		}()
+	}
+	for index := range items {
+		jobs <- index
+	}
+	close(jobs)
+	group.Wait()
+	for index, err := range errs {
+		if err != nil {
+			return fmt.Errorf("error generating index for %s: %w", items[index].Name, err)
+		}
+	}
 	return nil
 }
 

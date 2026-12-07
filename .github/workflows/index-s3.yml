@@ -62,4 +62,4 @@ jobs:
           if [[ -n "$PREFIX" ]]; then
             URI="$URI/$PREFIX"
           fi
-          ./web-indexer --source "$URI" --target "$URI" --s3-endpoint https://s3.cern.ch --recursive --link-to-index
+          ./web-indexer --source "$URI" --target "$URI" --s3-endpoint https://s3.cern.ch --recursive --link-to-index --workers 8
